@@ -95,7 +95,7 @@ settings live in `~/.config/tailscale_linux/settings.json`.
 
 ## Building
 
-You need the Flutter SDK (stable, Dart 3.13 or newer) and the usual Flutter
+You need the Flutter SDK (stable, 3.50 or newer, with Dart 3.14) and the usual Flutter
 Linux toolchain: `clang`, `cmake`, `ninja`, `pkg-config` and the GTK 3, X11
 and Xi development files. `mise install` sets up Flutter, CMake, Ninja and
 `just` from `mise.toml`.

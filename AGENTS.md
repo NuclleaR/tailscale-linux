@@ -9,10 +9,10 @@ Do not revisit these without the maintainer asking:
 
 - **Talk to `tailscaled` through the LocalAPI** over its unix socket, not by
   running the `tailscale` CLI.
-- **Tray: `tray_manager` 0.8 native API** (`package:tray_manager/tray_manager.dart`,
+- **Tray: `tray_manager` 0.9 native API** (`package:tray_manager/tray_manager.dart`,
   built on nativeapi). Do not use `package:tray_manager/legacy.dart`; it is
   deprecated.
-- **Window: `window_manager` 0.6** is used only to show and focus the window.
+- **Window: `window_manager` 0.7** is used only to show and focus the window.
   Starting hidden and hiding on close are done in C in
   `linux/runner/my_application.cc`, as is the startup token for a launched
   browser (the `tailscale_linux/launch` channel).
@@ -20,7 +20,9 @@ Do not revisit these without the maintainer asking:
 - **Linux only** (`--platforms=linux`).
 - **No new dependencies** without the maintainer's approval. This includes
   dev dependencies and code generators. Approved so far: `tray_manager`,
-  `window_manager`, `desktop_drop` (drag and drop for Taildrop).
+  `window_manager`, `desktop_drop` (drag and drop for Taildrop),
+  `material_ui` (Material widgets; Flutter 3.50 deprecated
+  `package:flutter/material.dart`).
 - **Desktop tools run as processes, not packages**: `xdg-open`,
   `notify-send`, `kdialog`/`zenity` (file dialog), `pkexec`, `wl-copy`
   (clipboard on Wayland, optional), `sh` (the custom browser command).
@@ -204,6 +206,8 @@ A user-visible change gets a line in `CHANGELOG.md` under the next version.
   expression as a plain statement, and attach `.catchError(...)` where errors
   need handling.
 - Keep code, comments, commit messages and docs in English.
+- Import Material from `package:material_ui/material_ui.dart`, never the
+  deprecated `package:flutter/material.dart`.
 
 ## Git
 

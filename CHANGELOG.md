@@ -13,6 +13,12 @@ pre-release. Each section below becomes the notes of its GitHub release.
   Admin Console, help pages, Report an Issue, Release Notes) opens there, as a new tab
   of the running browser, and the browser comes to the front.
 
+### Changed
+
+- Built with Flutter 3.50, `tray_manager` 0.9 and `window_manager` 0.7 (nativeapi 0.6):
+  the earlier tray and window packages no longer build with Flutter 3.50. Material
+  widgets come from the `material_ui` package.
+
 ### Removed
 
 - The Copy link buttons next to links, and Settings → Login links (Open / Copy): links

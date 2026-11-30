@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../tailscale/status.dart';
 import '../tailscale/tailscale_controller.dart';
