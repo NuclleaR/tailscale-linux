@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../platform/browser.dart';
+
 /// Which tray icon to show, so it stays visible on the panel.
 enum TrayIconColor {
   /// For dark panels.
@@ -23,24 +25,6 @@ enum TrayIconColor {
       values.firstWhere((c) => c.wireName == value, orElse: () => white);
 }
 
-/// What to do with a login page tailscaled asks the app to show (Add Account,
-/// Log In, Renew). Its link is not known until the login starts, so the setting
-/// decides.
-enum LoginLinkAction {
-  /// Open it in the default browser.
-  open('open'),
-
-  /// Copy it to the clipboard, to paste into the browser of one's choice.
-  copy('copy');
-
-  const LoginLinkAction(this.wireName);
-
-  final String wireName;
-
-  static LoginLinkAction parse(Object? value) =>
-      values.firstWhere((a) => a.wireName == value, orElse: () => open);
-}
-
 /// The app's own settings, kept in a JSON file. Tailscale's settings live in
 /// tailscaled, not here.
 class AppSettings extends ChangeNotifier {
@@ -51,8 +35,9 @@ class AppSettings extends ChangeNotifier {
   TrayIconColor get trayIcon => _trayIcon;
   TrayIconColor _trayIcon = TrayIconColor.white;
 
-  LoginLinkAction get loginLinks => _loginLinks;
-  LoginLinkAction _loginLinks = LoginLinkAction.open;
+  /// The browser every link opens in.
+  BrowserChoice get browser => _browser;
+  BrowserChoice _browser = const SystemBrowser();
 
   /// Stable node IDs of the devices pinned to the top of the device list.
   Set<String> get pinnedDevices => Set.unmodifiable(_pinnedDevices);
@@ -64,7 +49,7 @@ class AppSettings extends ChangeNotifier {
       final json = jsonDecode(await file.readAsString());
       if (json is Map<String, Object?>) {
         _trayIcon = TrayIconColor.parse(json['trayIcon']);
-        _loginLinks = LoginLinkAction.parse(json['loginLinks']);
+        _browser = BrowserChoice.fromJson(json['browser']);
         _pinnedDevices = {
           for (final id in json['pinnedDevices'] as List<Object?>? ?? const [])
             if (id is String) id,
@@ -85,8 +70,8 @@ class AppSettings extends ChangeNotifier {
     await _save();
   }
 
-  Future<void> setLoginLinks(LoginLinkAction action) async {
-    _loginLinks = action;
+  Future<void> setBrowser(BrowserChoice browser) async {
+    _browser = browser;
     notifyListeners();
     await _save();
   }
@@ -106,7 +91,7 @@ class AppSettings extends ChangeNotifier {
     await file.writeAsString(
       const JsonEncoder.withIndent('  ').convert({
         'trayIcon': _trayIcon.wireName,
-        'loginLinks': _loginLinks.wireName,
+        'browser': _browser.toJson(),
         'pinnedDevices': _pinnedDevices.toList()..sort(),
       }),
     );

@@ -97,6 +97,7 @@ class _MainWindowState extends State<MainWindow> {
                             ),
                             MainSection.exitNodes => ExitNodesView(
                               tailscale: widget.tailscale,
+                              appSettings: widget.appSettings,
                             ),
                           },
                         },

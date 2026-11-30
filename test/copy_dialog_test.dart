@@ -17,7 +17,7 @@ void main() {
         });
   });
 
-  Future<void> open(WidgetTester tester, {bool openable = false}) async {
+  Future<void> open(WidgetTester tester) async {
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -29,7 +29,6 @@ void main() {
                 message: 'Copy it from here:',
                 text: '100.64.0.1',
                 copied: 'Copied 100.64.0.1',
-                openable: openable,
               ),
               child: const Text('show'),
             ),
@@ -44,17 +43,11 @@ void main() {
   testWidgets('Copy copies the text, closes and says so', (tester) async {
     await open(tester);
     expect(find.text('100.64.0.1'), findsOneWidget);
-    expect(find.text('Open'), findsNothing);
 
     await tester.tap(find.text('Copy'));
     await tester.pumpAndSettle();
     expect(clipboard, ['100.64.0.1']);
     expect(find.text('Copy to Clipboard'), findsNothing);
     expect(find.text('Copied 100.64.0.1'), findsOneWidget);
-  });
-
-  testWidgets('a link can be opened too', (tester) async {
-    await open(tester, openable: true);
-    expect(find.text('Open'), findsOneWidget);
   });
 }

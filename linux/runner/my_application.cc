@@ -10,9 +10,66 @@
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  FlMethodChannel* launch_channel;
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
+
+// A startup token for a program Dart is about to start (a browser), made as
+// GLib makes one when it launches an app: an xdg-activation token on Wayland,
+// a startup ID on X11. Dart passes it in the program's environment, so the
+// program may raise its window. Arguments: {"executable": <path or name>}.
+//
+// GTK attaches the focused window and the serial of the last click, so the
+// compositor honours a token asked for right after a click in the window.
+static FlMethodResponse* activation_token(FlMethodCall* method_call) {
+  FlValue* args = fl_method_call_get_args(method_call);
+  FlValue* executable =
+      args != nullptr && fl_value_get_type(args) == FL_VALUE_TYPE_MAP
+          ? fl_value_lookup_string(args, "executable")
+          : nullptr;
+  if (executable == nullptr ||
+      fl_value_get_type(executable) != FL_VALUE_TYPE_STRING) {
+    return FL_METHOD_RESPONSE(fl_method_error_response_new(
+        "bad-args", "executable is missing", nullptr));
+  }
+
+  // The X11 startup message reads the app's name and executable from it.
+  g_autofree gchar* commandline =
+      g_shell_quote(fl_value_get_string(executable));
+  g_autoptr(GError) error = nullptr;
+  g_autoptr(GAppInfo) info = g_app_info_create_from_commandline(
+      commandline, nullptr, G_APP_INFO_CREATE_SUPPORTS_STARTUP_NOTIFICATION,
+      &error);
+  if (info == nullptr) {
+    return FL_METHOD_RESPONSE(
+        fl_method_error_response_new("no-app-info", error->message, nullptr));
+  }
+
+  g_autoptr(GdkAppLaunchContext) context =
+      gdk_display_get_app_launch_context(gdk_display_get_default());
+  g_autofree gchar* token = g_app_launch_context_get_startup_notify_id(
+      G_APP_LAUNCH_CONTEXT(context), info, nullptr);
+  g_autoptr(FlValue) result =
+      token == nullptr ? fl_value_new_null() : fl_value_new_string(token);
+  return FL_METHOD_RESPONSE(fl_method_success_response_new(result));
+}
+
+static void launch_method_call_cb(FlMethodChannel* channel,
+                                  FlMethodCall* method_call,
+                                  gpointer user_data) {
+  g_autoptr(FlMethodResponse) response = nullptr;
+  if (g_strcmp0(fl_method_call_get_name(method_call), "activationToken") ==
+      0) {
+    response = activation_token(method_call);
+  } else {
+    response = FL_METHOD_RESPONSE(fl_method_not_implemented_response_new());
+  }
+  g_autoptr(GError) error = nullptr;
+  if (!fl_method_call_respond(method_call, response, &error)) {
+    g_warning("Failed to send a launch response: %s", error->message);
+  }
+}
 
 // The app lives in the tray, so closing the window only hides it.
 // Dart shows it again (Settings… in the tray menu); Quit exits the app.
@@ -78,6 +135,13 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->launch_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)),
+      "tailscale_linux/launch", FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(
+      self->launch_channel, launch_method_call_cb, nullptr, nullptr);
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -124,6 +188,7 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->launch_channel);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 

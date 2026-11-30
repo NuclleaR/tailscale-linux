@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../platform/desktop.dart';
+import '../settings/app_settings.dart';
 import '../settings/widgets.dart';
 import '../tailscale/tailscale_controller.dart';
 
@@ -9,9 +10,14 @@ const _adminMachinesUrl = 'https://login.tailscale.com/admin/machines';
 
 /// The Exit Nodes section: pick the exit node to route traffic through.
 class ExitNodesView extends StatelessWidget {
-  const ExitNodesView({super.key, required this.tailscale});
+  const ExitNodesView({
+    super.key,
+    required this.tailscale,
+    required this.appSettings,
+  });
 
   final TailscaleController tailscale;
+  final AppSettings appSettings;
 
   /// The value of the "None" choice.
   static const _none = '';
@@ -21,7 +27,7 @@ class ExitNodesView extends StatelessWidget {
     final status = tailscale.status!;
     final options = status.peers.where((p) => p.exitNodeOption).toList()
       ..sort((a, b) => a.name.compareTo(b.name));
-    if (options.isEmpty) return const _NoExitNodes();
+    if (options.isEmpty) return _NoExitNodes(appSettings);
 
     return RadioGroup<String>(
       groupValue: status.exitNode?.id ?? _none,
@@ -63,7 +69,9 @@ class ExitNodesView extends StatelessWidget {
 }
 
 class _NoExitNodes extends StatelessWidget {
-  const _NoExitNodes();
+  const _NoExitNodes(this.appSettings);
+
+  final AppSettings appSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -79,26 +87,14 @@ class _NoExitNodes extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           const Text('No available exit nodes.'),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextButton(
-                onPressed: () => openUrl(_exitNodesHelpUrl),
-                child: const Text('Learn how to configure an exit node.'),
-              ),
-              const CopyLinkButton(_exitNodesHelpUrl),
-            ],
+          TextButton(
+            onPressed: () => openUrl(_exitNodesHelpUrl, appSettings.browser),
+            child: const Text('Learn how to configure an exit node.'),
           ),
           const SizedBox(height: 8),
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              FilledButton(
-                onPressed: () => openUrl(_adminMachinesUrl),
-                child: const Text('Open in Admin Console'),
-              ),
-              const CopyLinkButton(_adminMachinesUrl),
-            ],
+          FilledButton(
+            onPressed: () => openUrl(_adminMachinesUrl, appSettings.browser),
+            child: const Text('Open in Admin Console'),
           ),
         ],
       ),

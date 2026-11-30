@@ -14,7 +14,8 @@ Do not revisit these without the maintainer asking:
   deprecated.
 - **Window: `window_manager` 0.6** is used only to show and focus the window.
   Starting hidden and hiding on close are done in C in
-  `linux/runner/my_application.cc`.
+  `linux/runner/my_application.cc`, as is the startup token for a launched
+  browser (the `tailscale_linux/launch` channel).
 - **State: plain `ChangeNotifier`**. No state-management packages.
 - **Linux only** (`--platforms=linux`).
 - **No new dependencies** without the maintainer's approval. This includes
@@ -22,7 +23,7 @@ Do not revisit these without the maintainer asking:
   `window_manager`, `desktop_drop` (drag and drop for Taildrop).
 - **Desktop tools run as processes, not packages**: `xdg-open`,
   `notify-send`, `kdialog`/`zenity` (file dialog), `pkexec`, `wl-copy`
-  (clipboard on Wayland, optional).
+  (clipboard on Wayland, optional), `sh` (the custom browser command).
 - **One window, two screens**: the main window and the settings window share
   the single native window; `AppScreen` in `main.dart` picks which shows.
 - **Releases follow mp3directcutlinux** (the maintainer's other app): a `v*`
@@ -80,6 +81,25 @@ A user-visible change gets a line in `CHANGELOG.md` under the next version.
   destructive ones ask first with `confirm`.
 - `lib/platform/`: the desktop around the app: XDG config directory,
   `xdg-open`, the autostart entry. No packages for these.
+  `browser.dart` finds installed browsers in `.desktop` files and builds the
+  command that opens a link. Every link goes through
+  `openUrl(url, appSettings.browser)` (`desktop.dart`). It runs only the
+  `[Desktop Entry]` group's `Exec`, never a `[Desktop Action …]` such as New
+  Window, and adds no window flags, so a running browser opens the link as a
+  new tab. A custom command runs as `sh -c '<command> "$1"' sh <url>`: the URL
+  is an argument, never shell code.
+  In the app's main isolate each async file operation waits about 1 ms for
+  the GTK main loop: scanning ~300 `.desktop` files took 1.4 s there and
+  70 ms in a background isolate. Bulk file I/O goes through `Isolate.run`,
+  as `findBrowsers` does. `dart run` and `flutter test` do not show this.
+  On Wayland a started browser may raise its window only with an
+  xdg-activation token from this app. `openUrl` asks the runner for one over
+  the `tailscale_linux/launch` channel (`activationToken` in
+  `linux/runner/my_application.cc`, made by GTK's `GdkAppLaunchContext` as
+  GLib does) and passes it as `XDG_ACTIVATION_TOKEN` and
+  `DESKTOP_STARTUP_ID`. GTK attaches the focused window and the last click,
+  so a token asked for after a tray click (no focused window) may not be
+  honoured.
 - `lib/main.dart`: wiring, and dispatch of `TrayCommand`s. A `403` from a tray
   action re-runs the access check and shows the window.
 

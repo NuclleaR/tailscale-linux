@@ -5,6 +5,7 @@ import '../platform/desktop.dart';
 import '../tailscale/local_api.dart';
 import '../tailscale/status.dart';
 import '../tailscale/tailscale_controller.dart';
+import 'app_settings.dart';
 import 'widgets.dart';
 
 const _dnsHelpUrl = 'https://tailscale.com/kb/1054/dns';
@@ -12,16 +13,22 @@ const _dnsHelpUrl = 'https://tailscale.com/kb/1054/dns';
 Future<void> showDnsDialog(
   BuildContext context,
   TailscaleController tailscale,
+  AppSettings appSettings,
 ) => showDialog<void>(
   context: context,
-  builder: (_) => DnsDialog(tailscale: tailscale),
+  builder: (_) => DnsDialog(tailscale: tailscale, appSettings: appSettings),
 );
 
 /// What the tailnet's DNS settings are and whether this computer uses them.
 class DnsDialog extends StatefulWidget {
-  const DnsDialog({super.key, required this.tailscale});
+  const DnsDialog({
+    super.key,
+    required this.tailscale,
+    required this.appSettings,
+  });
 
   final TailscaleController tailscale;
+  final AppSettings appSettings;
 
   @override
   State<DnsDialog> createState() => _DnsDialogState();
@@ -85,16 +92,10 @@ class _DnsDialogState extends State<DnsDialog> {
       ),
       actionsAlignment: MainAxisAlignment.spaceBetween,
       actions: [
-        Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            IconButton(
-              tooltip: 'DNS in Tailscale',
-              icon: const Icon(Icons.help_outline),
-              onPressed: () => openUrl(_dnsHelpUrl),
-            ),
-            const CopyLinkButton(_dnsHelpUrl),
-          ],
+        IconButton(
+          tooltip: 'DNS in Tailscale',
+          icon: const Icon(Icons.help_outline),
+          onPressed: () => openUrl(_dnsHelpUrl, widget.appSettings.browser),
         ),
         FilledButton(
           onPressed: () => Navigator.pop(context),

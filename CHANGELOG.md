@@ -4,6 +4,20 @@ All notable changes to Tailscale for Linux. Versions follow
 [Semantic Versioning](https://semver.org); a version with a suffix such as `-beta` is a
 pre-release. Each section below becomes the notes of its GitHub release.
 
+## [Unreleased]
+
+### Added
+
+- Settings → Links: pick the browser links open in: the system default, an installed
+  browser, or a custom command such as a browser profile. Every link (login pages,
+  Admin Console, help pages, Report an Issue, Release Notes) opens there, as a new tab
+  of the running browser, and the browser comes to the front.
+
+### Removed
+
+- The Copy link buttons next to links, and Settings → Login links (Open / Copy): links
+  open in the browser chosen in Settings → Links instead.
+
 ## [0.3.1] - 2026-11-12
 
 ### Changed

@@ -4,6 +4,8 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
+import 'browser.dart';
+
 /// The user's config directory: `$XDG_CONFIG_HOME`, or `~/.config` when it
 /// is unset.
 String configHome([Map<String, String>? environment]) {
@@ -32,13 +34,60 @@ Future<Directory> downloadDirectory([Map<String, String>? environment]) async {
   return Directory('$home/Downloads');
 }
 
-/// Opens [url] in the default browser.
-Future<void> openUrl(String url) async {
+/// Opens [url] in [browser]. A running browser gets it as a new tab: the app
+/// runs the browser's own `Exec`, never a New Window action, and adds no
+/// window flags. When the chosen browser is gone, the default one opens it
+/// and a notification says so.
+///
+/// The browser gets a startup token (see [activationEnvironment]), so it may
+/// bring its window to the front.
+Future<void> openUrl(String url, BrowserChoice browser) async {
+  final launch = await resolveLaunch(browser, url);
+  if (launch.notFound && browser is DesktopBrowser) {
+    await notify(
+      'Browser not found',
+      body:
+          '${browser.desktopId} is not installed. '
+          'The link opened in the default browser.',
+    );
+  }
+  final token = await _activationToken(launch.argv.first);
   try {
-    await Process.start('xdg-open', [url], mode: ProcessStartMode.detached);
+    await Process.start(
+      launch.argv.first,
+      launch.argv.sublist(1),
+      environment: activationEnvironment(token),
+      mode: ProcessStartMode.detached,
+    );
   } on ProcessException catch (e) {
     debugPrint('cannot open $url: $e');
   }
+}
+
+/// The environment that hands a startup [token] to a program the app starts,
+/// as GLib does when it launches an app. On Wayland a program may raise its
+/// window only with an xdg-activation token from the app the user clicked;
+/// on X11 the startup ID does the same. Without one, KWin keeps a browser
+/// behind other windows.
+Map<String, String> activationEnvironment(String? token) =>
+    token == null || token.isEmpty
+    ? const {}
+    : {'XDG_ACTIVATION_TOKEN': token, 'DESKTOP_STARTUP_ID': token};
+
+const _launch = MethodChannel('tailscale_linux/launch');
+
+/// A startup token for [executable] from GTK (`linux/runner`), or null.
+Future<String?> _activationToken(String executable) async {
+  try {
+    return await _launch.invokeMethod<String>('activationToken', {
+      'executable': executable,
+    });
+  } on PlatformException catch (e) {
+    debugPrint('no startup token: ${e.message}');
+  } on MissingPluginException {
+    debugPrint('no startup token: the runner has no launch channel');
+  }
+  return null;
 }
 
 /// Puts [text] on the clipboard. False when it cannot be done from here.

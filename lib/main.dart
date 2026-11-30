@@ -69,42 +69,9 @@ Future<void> main() async {
     await dialog(context);
   }
 
-  Future<void> copyLoginLink(String url) async {
-    if (await copyText(url, windowFocused: windowFocused)) {
-      await notify(
-        'Login link copied',
-        body: 'Paste it into your browser to log in.',
-      );
-      return;
-    }
-    await showInWindow(
-      (context) => showCopyDialog(
-        context,
-        title: 'Log in to Tailscale',
-        message: 'Open this link in a browser to log in:',
-        text: url,
-        copied: 'Login link copied',
-        openable: true,
-      ),
-    );
-  }
-
-  // A login page's link is not known until the login starts, so there is no
-  // Copy button for it: the setting picks.
-  void showLoginPage(String url) {
-    switch (appSettings.loginLinks) {
-      case LoginLinkAction.open:
-        openUrl(url);
-      case LoginLinkAction.copy:
-        copyLoginLink(url).catchError((Object e) {
-          debugPrint('cannot copy the login link: $e');
-        });
-    }
-  }
-
   tailscale = TailscaleController(
     api,
-    openUrl: showLoginPage,
+    openUrl: (url) => openUrl(url, appSettings.browser),
     restoreOperator: setOperatorAsRoot,
     onFilesWaiting: taildrop.receiveWaiting,
   );

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../platform/autostart.dart';
+import '../platform/browser.dart';
 import '../platform/desktop.dart';
 import '../tailscale/tailscale_controller.dart';
 import 'app_settings.dart';
@@ -29,6 +30,55 @@ class SettingsPage extends StatefulWidget {
 
 class _SettingsPageState extends State<SettingsPage> {
   late final Future<bool> _tailnetLock = widget.tailscale.tailnetLockEnabled();
+  late final Future<List<InstalledBrowser>> _browsers = findBrowsers();
+
+  /// The custom browser command. While this page stays open it keeps the
+  /// text when another browser is picked; only the current choice is saved.
+  late final TextEditingController _command = TextEditingController(
+    text: switch (widget.appSettings.browser) {
+      CommandBrowser(:final command) => command,
+      _ => '',
+    },
+  );
+
+  @override
+  void dispose() {
+    _command.dispose();
+    super.dispose();
+  }
+
+  Widget _browserList(BuildContext context, AppSettings appSettings) {
+    return FutureBuilder(
+      future: _browsers,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Text('…');
+        }
+        final options = browserOptions(
+          snapshot.data ?? const [],
+          appSettings.browser,
+        );
+        return DropdownButton<BrowserChoice>(
+          value: appSettings.browser,
+          items: [
+            for (final option in options)
+              DropdownMenuItem(value: option.choice, child: Text(option.label)),
+          ],
+          onChanged: (choice) {
+            if (choice == null) return;
+            runAction(
+              context,
+              () => appSettings.setBrowser(
+                choice is CommandBrowser
+                    ? CommandBrowser(_command.text)
+                    : choice,
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,7 +112,8 @@ class _SettingsPageState extends State<SettingsPage> {
                       () => tailscale.setUseTailscaleDns(v),
                     ),
                     trailing: OutlinedButton(
-                      onPressed: () => showDnsDialog(context, tailscale),
+                      onPressed: () =>
+                          showDnsDialog(context, tailscale, appSettings),
                       child: const Text('Manage…'),
                     ),
                   ),
@@ -111,43 +162,51 @@ class _SettingsPageState extends State<SettingsPage> {
                   const _Description(
                     'White suits dark panels, black suits light ones.',
                   ),
-                ],
-              ),
-              _Section(
-                label: 'Login links',
-                children: [
-                  SegmentedButton<LoginLinkAction>(
-                    segments: const [
-                      ButtonSegment(
-                        value: LoginLinkAction.open,
-                        label: Text('Open in browser'),
-                      ),
-                      ButtonSegment(
-                        value: LoginLinkAction.copy,
-                        label: Text('Copy link'),
-                      ),
-                    ],
-                    selected: {appSettings.loginLinks},
-                    showSelectedIcon: false,
-                    onSelectionChanged: (selection) => runAction(
-                      context,
-                      () => appSettings.setLoginLinks(selection.single),
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  const _Description(
-                    'The login page for Add Account, Log In and Renew. Copy '
-                    'puts its link on the clipboard, to paste into the '
-                    'browser you want.',
-                  ),
                   if (wlCopyMissing()) ...[
                     const SizedBox(height: 12),
                     const _Recommendation(
-                      'Install wl-clipboard (wl-copy): on Wayland, copying '
-                      'from the tray needs it. Without it, a login link or IP '
-                      'copied from the tray opens in this window instead.',
+                      'Install wl-clipboard (wl-copy): on Wayland, copying a '
+                      "device's IP from the tray needs it. Without it, the IP "
+                      'opens in this window instead.',
                     ),
                   ],
+                ],
+              ),
+              _Section(
+                label: 'Links',
+                children: [
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      const Text('Open links in'),
+                      const SizedBox(width: 12),
+                      _browserList(context, appSettings),
+                    ],
+                  ),
+                  if (appSettings.browser is CommandBrowser) ...[
+                    const SizedBox(height: 6),
+                    TextField(
+                      controller: _command,
+                      decoration: const InputDecoration(
+                        labelText: 'Command',
+                        hintText:
+                            'google-chrome-stable '
+                            '--profile-directory="Profile 1"',
+                        isDense: true,
+                      ),
+                      onChanged: (text) => runAction(
+                        context,
+                        () => appSettings.setBrowser(CommandBrowser(text)),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 6),
+                  const _Description(
+                    'Links open as a new tab in this browser. A window opens '
+                    'only when the browser has none. A custom command gets '
+                    'the link as its last argument.',
+                  ),
                 ],
               ),
               _Section(
@@ -169,10 +228,10 @@ class _SettingsPageState extends State<SettingsPage> {
                       ),
                       const Spacer(),
                       OutlinedButton(
-                        onPressed: () => openUrl(_tailnetLockAdminUrl),
+                        onPressed: () =>
+                            openUrl(_tailnetLockAdminUrl, appSettings.browser),
                         child: const Text('Manage…'),
                       ),
-                      const CopyLinkButton(_tailnetLockAdminUrl),
                     ],
                   ),
                 ],

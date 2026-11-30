@@ -4,7 +4,7 @@ import '../platform/desktop.dart';
 import '../tailscale/status.dart';
 import '../tailscale/tailscale_controller.dart';
 import '../update/update_controller.dart';
-import 'widgets.dart';
+import 'app_settings.dart';
 
 const _privacyPolicyUrl = 'https://tailscale.com/privacy-policy';
 const _termsUrl = 'https://tailscale.com/terms';
@@ -12,10 +12,16 @@ const _issuesUrl = 'https://github.com/NuclleaR/tailscale-linux/issues';
 
 /// The About pane: versions, links and updates.
 class AboutPage extends StatefulWidget {
-  const AboutPage({super.key, required this.tailscale, required this.updates});
+  const AboutPage({
+    super.key,
+    required this.tailscale,
+    required this.updates,
+    required this.appSettings,
+  });
 
   final TailscaleController tailscale;
   final UpdateController updates;
+  final AppSettings appSettings;
 
   @override
   State<AboutPage> createState() => _AboutPageState();
@@ -27,6 +33,7 @@ class _AboutPageState extends State<AboutPage> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final appSettings = widget.appSettings;
     return SingleChildScrollView(
       padding: const EdgeInsets.all(32),
       child: Column(
@@ -73,18 +80,12 @@ class _AboutPageState extends State<AboutPage> {
                     },
                   ),
                   const SizedBox(height: 12),
-                  const _Link('Privacy Policy', _privacyPolicyUrl),
-                  const _Link('Terms of Service', _termsUrl),
+                  _Link('Privacy Policy', _privacyPolicyUrl, appSettings),
+                  _Link('Terms of Service', _termsUrl, appSettings),
                   const SizedBox(height: 12),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      OutlinedButton(
-                        onPressed: () => openUrl(_issuesUrl),
-                        child: const Text('Report an Issue…'),
-                      ),
-                      const CopyLinkButton(_issuesUrl),
-                    ],
+                  OutlinedButton(
+                    onPressed: () => openUrl(_issuesUrl, appSettings.browser),
+                    child: const Text('Report an Issue…'),
                   ),
                 ],
               ),
@@ -93,7 +94,7 @@ class _AboutPageState extends State<AboutPage> {
           const SizedBox(height: 24),
           const Divider(),
           const SizedBox(height: 12),
-          _Updates(widget.updates),
+          _Updates(widget.updates, appSettings),
           const SizedBox(height: 24),
           Text(
             'An unofficial client, not affiliated with Tailscale Inc.\n'
@@ -111,9 +112,10 @@ class _AboutPageState extends State<AboutPage> {
 
 /// Check for Updates, then Update, then Restart.
 class _Updates extends StatelessWidget {
-  const _Updates(this.updates);
+  const _Updates(this.updates, this.appSettings);
 
   final UpdateController updates;
+  final AppSettings appSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -177,15 +179,10 @@ class _Updates extends StatelessWidget {
               ),
             ?action,
             if (release != null && updates.stage == UpdateStage.available)
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextButton(
-                    onPressed: () => openUrl(release.pageUrl.toString()),
-                    child: const Text('Release Notes'),
-                  ),
-                  CopyLinkButton(release.pageUrl.toString()),
-                ],
+              TextButton(
+                onPressed: () =>
+                    openUrl(release.pageUrl.toString(), appSettings.browser),
+                child: const Text('Release Notes'),
               ),
             if (canCheck)
               OutlinedButton(
@@ -200,10 +197,11 @@ class _Updates extends StatelessWidget {
 }
 
 class _Link extends StatelessWidget {
-  const _Link(this.label, this.url);
+  const _Link(this.label, this.url, this.appSettings);
 
   final String label;
   final String url;
+  final AppSettings appSettings;
 
   @override
   Widget build(BuildContext context) {
@@ -213,7 +211,7 @@ class _Link extends StatelessWidget {
         minimumSize: Size.zero,
         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
       ),
-      onPressed: () => openUrl(url),
+      onPressed: () => openUrl(url, appSettings.browser),
       child: Text(label),
     );
   }

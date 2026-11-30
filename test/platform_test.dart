@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:tailscale_linux/platform/autostart.dart';
+import 'package:tailscale_linux/platform/browser.dart';
 import 'package:tailscale_linux/platform/desktop.dart';
 import 'package:tailscale_linux/platform/file_picker.dart';
 import 'package:tailscale_linux/settings/app_settings.dart';
@@ -58,14 +59,14 @@ void main() {
     final settings = AppSettings(file);
     await settings.load();
     expect(settings.trayIcon, TrayIconColor.white);
-    expect(settings.loginLinks, LoginLinkAction.open);
+    expect(settings.browser, const SystemBrowser());
 
     await settings.setTrayIcon(TrayIconColor.black);
-    await settings.setLoginLinks(LoginLinkAction.copy);
+    await settings.setBrowser(const CommandBrowser('firefox -P work'));
     final reloaded = AppSettings(file);
     await reloaded.load();
     expect(reloaded.trayIcon, TrayIconColor.black);
-    expect(reloaded.loginLinks, LoginLinkAction.copy);
+    expect(reloaded.browser, const CommandBrowser('firefox -P work'));
 
     await reloaded.setPinned('nA', true);
     await reloaded.setPinned('nB', true);
@@ -74,18 +75,31 @@ void main() {
     await pins.load();
     expect(pins.pinnedDevices, {'nB'});
     expect(pins.trayIcon, TrayIconColor.black);
-    expect(pins.loginLinks, LoginLinkAction.copy);
+    expect(pins.browser, const CommandBrowser('firefox -P work'));
 
-    await file.writeAsString('{"loginLinks": "teleport"}');
-    final unknown = AppSettings(file);
-    await unknown.load();
-    expect(unknown.loginLinks, LoginLinkAction.open);
+    // A file from before the browser setting, with the old Login links.
+    await file.writeAsString('{"loginLinks": "copy", "trayIcon": "black"}');
+    final old = AppSettings(file);
+    await old.load();
+    expect(old.browser, const SystemBrowser());
+    expect(old.trayIcon, TrayIconColor.black);
+    await old.setBrowser(const DesktopBrowser('firefox.desktop'));
+    expect(await file.readAsString(), isNot(contains('loginLinks')));
 
     await file.writeAsString('not json');
     final broken = AppSettings(file);
     await broken.load();
     expect(broken.trayIcon, TrayIconColor.white);
-    expect(broken.loginLinks, LoginLinkAction.open);
+    expect(broken.browser, const SystemBrowser());
+  });
+
+  test('a startup token reaches the browser as GLib passes it', () {
+    expect(activationEnvironment('kwin-123'), {
+      'XDG_ACTIVATION_TOKEN': 'kwin-123',
+      'DESKTOP_STARTUP_ID': 'kwin-123',
+    });
+    expect(activationEnvironment(null), isEmpty);
+    expect(activationEnvironment(''), isEmpty);
   });
 
   group('copyText', () {

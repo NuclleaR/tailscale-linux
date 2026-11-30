@@ -36,7 +36,9 @@ This is an unofficial project and is not affiliated with Tailscale Inc.
     another, log out, renew the key, or remove an account from this computer.
   - **Settings**: allow incoming connections, use Tailscale DNS (with a
     dialog listing the tailnet's search domains and split DNS routes), use
-    Tailscale subnets, launch at login, the tray icon color, and whether
+    Tailscale subnets, launch at login, the tray icon color, the browser
+    links open in (the system default, an installed browser, or a custom
+    command such as a browser profile; links open as a new tab), and whether
     Tailnet Lock is enabled.
   - **About**: app and `tailscaled` versions, a notice when a newer
     `tailscaled` exists, and links.
@@ -59,9 +61,8 @@ This is an unofficial project and is not affiliated with Tailscale Inc.
 
   Without it the app can still show status, but connect, exit node and
   account switching are refused by `tailscaled`.
-- On Wayland, `wl-copy` (the `wl-clipboard` package) to copy from the tray:
-  a device's IP, or a login link when Settings → Login links is Copy. Without
-  it, the IP or link shows in the window, with a Copy button.
+- On Wayland, `wl-copy` (the `wl-clipboard` package) to copy a device's IP
+  from the tray. Without it, the IP shows in the window, with a Copy button.
 
 ## Install
 

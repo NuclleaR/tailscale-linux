@@ -94,6 +94,7 @@ class _SettingsWindowState extends State<SettingsWindow> {
               SettingsTab.about => AboutPage(
                 tailscale: widget.tailscale,
                 updates: widget.updates,
+                appSettings: widget.appSettings,
               ),
             },
           ),

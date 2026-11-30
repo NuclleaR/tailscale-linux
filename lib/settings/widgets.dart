@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../platform/desktop.dart';
 import '../tailscale/local_api.dart';
 import '../tailscale/status.dart';
 
@@ -53,15 +52,13 @@ Future<bool> confirm(
 
 /// Shows [text] with a Copy button, for when it could not be copied from the
 /// tray: there, on Wayland, only `wl-copy` can, and a click in the window
-/// can. [openable] adds an Open button, for a link. [copied] is the message
-/// once copied.
+/// can. [copied] is the message once copied.
 Future<void> showCopyDialog(
   BuildContext context, {
   required String title,
   required String message,
   required String text,
   required String copied,
-  bool openable = false,
 }) => showDialog<void>(
   context: context,
   builder: (context) => AlertDialog(
@@ -85,14 +82,6 @@ Future<void> showCopyDialog(
         onPressed: () => Navigator.pop(context),
         child: const Text('Close'),
       ),
-      if (openable)
-        TextButton(
-          onPressed: () {
-            openUrl(text);
-            Navigator.pop(context);
-          },
-          child: const Text('Open'),
-        ),
       FilledButton(
         onPressed: () async {
           final messenger = ScaffoldMessenger.of(context);
@@ -106,27 +95,6 @@ Future<void> showCopyDialog(
     ],
   ),
 );
-
-/// Copies [url], to open it in a browser other than the default one. Goes
-/// next to the button that opens it.
-class CopyLinkButton extends StatelessWidget {
-  const CopyLinkButton(this.url, {super.key});
-
-  final String url;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: 'Copy link',
-      icon: const Icon(Icons.copy, size: 18),
-      onPressed: () async {
-        final messenger = ScaffoldMessenger.of(context);
-        await Clipboard.setData(ClipboardData(text: url));
-        messenger.showSnackBar(const SnackBar(content: Text('Link copied')));
-      },
-    );
-  }
-}
 
 /// When a key that expires at [expiry] does, as the macOS app puts it:
 /// "Expires in 18 hours", or "Expired" once it has.
