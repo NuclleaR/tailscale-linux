@@ -71,6 +71,26 @@ static void launch_method_call_cb(FlMethodChannel* channel,
   }
 }
 
+static void queue_resize_leaves(GtkWidget* widget, gpointer user_data) {
+  if (GTK_IS_CONTAINER(widget)) {
+    gtk_container_forall(GTK_CONTAINER(widget), queue_resize_leaves, nullptr);
+  } else {
+    gtk_widget_queue_resize(widget);
+  }
+}
+
+// Works around https://github.com/flutter/flutter/issues/197519 (Flutter
+// 3.50, Wayland): GTK destroys the window's wl_surface when it is hidden,
+// and FlView's renderer looks for the new one before it exists, so a window
+// shown again stays black. A resize makes the renderer look again, once the
+// window is mapped. Once the engine fix (flutter/flutter#196862) ships this
+// is a harmless extra layout pass on each show, so it can stay.
+static gboolean window_map_cb(GtkWidget* window, GdkEvent* event,
+                              gpointer view) {
+  queue_resize_leaves(GTK_WIDGET(view), nullptr);
+  return FALSE;
+}
+
 // The app lives in the tray, so closing the window only hides it.
 // Dart shows it again (Settings… in the tray menu); Quit exits the app.
 static gboolean delete_event_cb(GtkWidget* widget, GdkEvent* event,
@@ -128,6 +148,7 @@ static void my_application_activate(GApplication* application) {
   fl_view_set_background_color(view, &background_color);
   gtk_widget_show(GTK_WIDGET(view));
   gtk_container_add(GTK_CONTAINER(window), GTK_WIDGET(view));
+  g_signal_connect(window, "map-event", G_CALLBACK(window_map_cb), view);
 
   // The window starts hidden: Dart shows it when there is something to show.
   // The view still has to be realized so Flutter can start rendering.

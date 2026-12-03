@@ -4,6 +4,14 @@ All notable changes to Tailscale for Linux. Versions follow
 [Semantic Versioning](https://semver.org); a version with a suffix such as `-beta` is a
 pre-release. Each section below becomes the notes of its GitHub release.
 
+## [0.5.1] - 2026-12-03
+
+### Fixed
+
+- On Wayland the window stayed black when opened again after being closed. This is a
+  Flutter 3.50 bug ([flutter#197519](https://github.com/flutter/flutter/issues/197519));
+  the app works around it until Flutter fixes it.
+
 ## [0.5.0] - 2026-12-03
 
 ### Added

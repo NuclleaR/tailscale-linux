@@ -189,6 +189,15 @@ A user-visible change gets a line in `CHANGELOG.md` under the next version.
   reports when it could not copy; the text is then shown in the window with
   a Copy button (`showCopyDialog`).
   Copy buttons inside the window can use `Clipboard` directly.
+- Flutter 3.50 on Wayland (flutter/flutter#197519): GTK destroys the
+  window's `wl_surface` when it is hidden, and `FlView`'s subsurface
+  renderer does not attach to the new one, so a window shown again stays
+  black. `window_map_cb` in `linux/runner/my_application.cc` queues a resize
+  of the view's widgets on `map-event` to make it look again. Not caused by
+  Impeller (Skia is black too) nor by how the window is shown. Nothing
+  reports the failure, so it cannot be detected. After the engine fix
+  (flutter/flutter#196862) ships, the workaround is a harmless extra layout
+  pass on each show: no need to track the fix or remove it.
 - Some platforms tick a checkbox item on click by themselves. The presenter
   resets the state, and the menu changes only when the real state changes.
 
