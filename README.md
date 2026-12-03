@@ -38,8 +38,8 @@ This is an unofficial project and is not affiliated with Tailscale Inc.
     dialog listing the tailnet's search domains and split DNS routes), use
     Tailscale subnets, launch at login, the tray icon color, the browser
     links open in (the system default, an installed browser, or a custom
-    command such as a browser profile; links open as a new tab), and whether
-    Tailnet Lock is enabled.
+    command such as a browser profile; links open as a new tab), whether
+    Tailnet Lock is enabled, and debug logs (see [Logs](#logs)).
   - **About**: app and `tailscaled` versions, a notice when a newer
     `tailscaled` exists, and links.
 - **Live updates**: the app subscribes to `tailscaled` notifications instead of
@@ -92,6 +92,14 @@ The app starts in the tray with its window hidden. Open the window with
 `~/.config/autostart/tailscale_linux.desktop` pointing at the binary that is
 running. If you move the app, turn the option off and on again. The app's own
 settings live in `~/.config/tailscale_linux/settings.json`.
+
+### Logs
+
+The app writes a log file per day to `~/.local/state/tailscale_linux/logs/`
+(`$XDG_STATE_HOME` if set) and keeps the files of the last 3 days. Warnings,
+errors and messages from GTK, the Flutter engine and the GPU driver are always
+logged. **Settings → Logs → Write debug logs** adds detail, such as every
+`tailscaled` notification. **Open Logs Folder** opens the folder.
 
 ## Building
 
@@ -165,6 +173,7 @@ asks for your password.
 lib/
   main.dart                  wiring: tray, window, controllers
   app_window.dart            show and focus the native window
+  log.dart                   debug messages, written when Settings asks
   access/                    operator access check and its screen
   tailscale/
     local_api.dart           LocalAPI client over the unix socket
@@ -198,7 +207,8 @@ lib/
     desktop.dart             XDG folders, opening URLs, notifications
     autostart.dart           the XDG autostart entry
     file_picker.dart         kdialog / zenity file dialog
-linux/runner/                GTK runner: window starts hidden, close hides it
+linux/runner/                GTK runner: window starts hidden, close hides it;
+                             log_capture.cc writes stdout/stderr to the logs
 assets/tray/                 tray icons (SVG sources and rendered PNGs)
 assets/app_icon.*            the menu entry's icon
 install.sh                   installer for the newest GitHub release

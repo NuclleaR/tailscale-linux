@@ -43,6 +43,10 @@ class AppSettings extends ChangeNotifier {
   Set<String> get pinnedDevices => Set.unmodifiable(_pinnedDevices);
   Set<String> _pinnedDevices = {};
 
+  /// Whether debug messages go to the log. Warnings and errors always do.
+  bool get debugLogs => _debugLogs;
+  bool _debugLogs = false;
+
   /// Reads the file. A missing or unreadable file leaves the defaults.
   Future<void> load() async {
     try {
@@ -54,6 +58,7 @@ class AppSettings extends ChangeNotifier {
           for (final id in json['pinnedDevices'] as List<Object?>? ?? const [])
             if (id is String) id,
         };
+        _debugLogs = json['debugLogs'] == true;
       }
     } on FileSystemException {
       return;
@@ -86,6 +91,12 @@ class AppSettings extends ChangeNotifier {
     await _save();
   }
 
+  Future<void> setDebugLogs(bool enabled) async {
+    _debugLogs = enabled;
+    notifyListeners();
+    await _save();
+  }
+
   Future<void> _save() async {
     await file.parent.create(recursive: true);
     await file.writeAsString(
@@ -93,6 +104,7 @@ class AppSettings extends ChangeNotifier {
         'trayIcon': _trayIcon.wireName,
         'browser': _browser.toJson(),
         'pinnedDevices': _pinnedDevices.toList()..sort(),
+        'debugLogs': _debugLogs,
       }),
     );
   }

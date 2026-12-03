@@ -4,6 +4,15 @@ All notable changes to Tailscale for Linux. Versions follow
 [Semantic Versioning](https://semver.org); a version with a suffix such as `-beta` is a
 pre-release. Each section below becomes the notes of its GitHub release.
 
+## [Unreleased]
+
+### Added
+
+- Logs: the app writes a log file per day to `~/.local/state/tailscale_linux/logs/` and
+  keeps the last 3 days. Warnings, errors and messages from GTK, the Flutter engine and
+  the GPU driver are always logged. Settings → Logs → Write debug logs adds detail;
+  Open Logs Folder opens the folder.
+
 ## [0.4.0] - 2026-11-30
 
 ### Added

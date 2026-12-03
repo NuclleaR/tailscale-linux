@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'access/access_controller.dart';
 import 'access/access_page.dart';
 import 'app_window.dart';
+import 'log.dart';
 import 'main_window/main_window.dart';
 import 'platform/autostart.dart';
 import 'platform/desktop.dart';
@@ -30,6 +31,10 @@ Future<void> main() async {
     File('$config/tailscale_linux/settings.json'),
   );
   await appSettings.load();
+  debugLogsEnabled = appSettings.debugLogs;
+  appSettings.addListener(() => debugLogsEnabled = appSettings.debugLogs);
+  final app = AppInstall.current();
+  debugPrint('app: started, version ${app.version}, pid $pid');
   final autostart = Autostart(
     configHome: config,
     executable: Platform.resolvedExecutable,
@@ -110,6 +115,7 @@ Future<void> main() async {
   });
 
   Future<void> run(TrayCommand command) async {
+    logDebug('tray: $command');
     try {
       switch (command) {
         case SetConnected(:final connected):
@@ -213,10 +219,7 @@ Future<void> main() async {
       tailscale: tailscale,
       appSettings: appSettings,
       autostart: autostart,
-      updates: UpdateController(
-        app: AppInstall.current(),
-        updater: const GitHubUpdater(),
-      ),
+      updates: UpdateController(app: app, updater: const GitHubUpdater()),
       screen: screen,
       navigatorKey: navigatorKey,
     ),

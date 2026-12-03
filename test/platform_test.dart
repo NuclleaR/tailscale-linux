@@ -24,6 +24,17 @@ void main() {
     expect(configHome({'HOME': '/home/me'}), '/home/me/.config');
   });
 
+  test('logDirectory follows XDG_STATE_HOME, else ~/.local/state', () {
+    expect(
+      logDirectory({'XDG_STATE_HOME': '/state', 'HOME': '/home/me'}),
+      '/state/tailscale_linux/logs',
+    );
+    expect(
+      logDirectory({'XDG_STATE_HOME': '', 'HOME': '/home/me'}),
+      '/home/me/.local/state/tailscale_linux/logs',
+    );
+  });
+
   test('autostart writes and removes the desktop entry', () async {
     final dir = await tempDir();
     final autostart = Autostart(
@@ -76,6 +87,13 @@ void main() {
     expect(pins.pinnedDevices, {'nB'});
     expect(pins.trayIcon, TrayIconColor.black);
     expect(pins.browser, const CommandBrowser('firefox -P work'));
+
+    expect(pins.debugLogs, isFalse);
+    await pins.setDebugLogs(true);
+    final debug = AppSettings(file);
+    await debug.load();
+    expect(debug.debugLogs, isTrue);
+    expect(debug.pinnedDevices, {'nB'});
 
     // A file from before the browser setting, with the old Login links.
     await file.writeAsString('{"loginLinks": "copy", "trayIcon": "black"}');

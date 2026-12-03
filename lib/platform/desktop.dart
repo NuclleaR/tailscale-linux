@@ -14,6 +14,26 @@ String configHome([Map<String, String>? environment]) {
   return xdg.isNotEmpty ? xdg : '${env['HOME']}/.config';
 }
 
+/// The app's log folder, which the runner writes (`linux/runner/log_capture.cc`):
+/// `$XDG_STATE_HOME/tailscale_linux/logs`, or `~/.local/state/…` when
+/// `XDG_STATE_HOME` is unset.
+String logDirectory([Map<String, String>? environment]) {
+  final env = environment ?? Platform.environment;
+  final xdg = env['XDG_STATE_HOME'] ?? '';
+  final state = xdg.isNotEmpty ? xdg : '${env['HOME']}/.local/state';
+  return '$state/tailscale_linux/logs';
+}
+
+/// Opens [path], a folder, in the file manager.
+Future<void> openFolder(String path) async {
+  try {
+    await Directory(path).create(recursive: true);
+    await Process.start('xdg-open', [path], mode: ProcessStartMode.detached);
+  } on Exception catch (e) {
+    debugPrint('cannot open $path: $e');
+  }
+}
+
 /// The user's Downloads folder, as `user-dirs.dirs` names it (it may be
 /// localized, such as `~/Завантаження`), or `~/Downloads`.
 Future<Directory> downloadDirectory([Map<String, String>? environment]) async {

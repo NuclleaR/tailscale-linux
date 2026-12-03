@@ -102,6 +102,13 @@ A user-visible change gets a line in `CHANGELOG.md` under the next version.
   `DESKTOP_STARTUP_ID`. GTK attaches the focused window and the last click,
   so a token asked for after a tray click (no focused window) may not be
   honoured.
+- Logs: `linux/runner/log_capture.cc` sends the process's stdout and stderr
+  through a pipe to `$XDG_STATE_HOME/tailscale_linux/logs/YYYY-MM-DD.log`
+  (a timestamp on each line, a copy to the original stderr) and deletes
+  files older than the last 3 days. Dart needs no file code: `debugPrint`
+  is always logged, so use it for warnings and errors; `logDebug`
+  (`lib/log.dart`) writes only with Settings → Logs → Write debug logs.
+  Native messages (GTK, the engine, GL drivers) reach the log only this way.
 - `lib/main.dart`: wiring, and dispatch of `TrayCommand`s. A `403` from a tray
   action re-runs the access check and shows the window.
 

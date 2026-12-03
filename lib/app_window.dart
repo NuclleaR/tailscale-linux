@@ -14,6 +14,7 @@ class AppWindow {
       debugPrint('window: no native window found');
       return;
     }
+    debugPrint('window: show');
     window.show();
     window.focus();
   }

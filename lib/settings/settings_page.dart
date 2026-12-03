@@ -236,6 +236,25 @@ class _SettingsPageState extends State<SettingsPage> {
                   ),
                 ],
               ),
+              _Section(
+                label: 'Logs',
+                children: [
+                  _Check(
+                    label: 'Write debug logs',
+                    description:
+                        'Warnings and errors are always logged. Debug logs '
+                        'add detail that helps to find a bug. Logs of the '
+                        'last 3 days are kept.',
+                    value: appSettings.debugLogs,
+                    onChanged: (v) =>
+                        runAction(context, () => appSettings.setDebugLogs(v)),
+                    trailing: OutlinedButton(
+                      onPressed: () => openFolder(logDirectory()),
+                      child: const Text('Open Logs Folder'),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
         );

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 
+import '../log.dart';
 import 'local_api.dart';
 import 'operator.dart';
 import 'status.dart';
@@ -261,6 +262,10 @@ class TailscaleController extends ChangeNotifier {
         _fileTargets = fileTargets;
         // In case the bus event carrying the URL was missed.
         _onLoginUrl(status.authUrl);
+        logDebug(
+          'tailscale: refreshed: ${status.backendState.wireName}, '
+          '${status.peers.length} peers, canWrite $canWrite',
+        );
         notifyListeners();
       } while (_refreshAgain);
     } on Exception catch (e) {
@@ -278,6 +283,7 @@ class TailscaleController extends ChangeNotifier {
   void _watch() {
     _bus = _api.watchIpnBus().listen(
       (event) {
+        logDebug('tailscale: bus event ${event.keys.join(', ')}');
         if (event['BrowseToURL'] case final String url) _onLoginUrl(url);
         if (event['FilesWaiting'] != null) onFilesWaiting?.call();
         // Absent means "no change"; an empty list means nothing is incoming.
@@ -303,7 +309,7 @@ class TailscaleController extends ChangeNotifier {
 
   void _onBusLost(Object? error) {
     if (_disposed) return;
-    if (error != null) debugPrint('tailscale: IPN bus lost: $error');
+    debugPrint('tailscale: IPN bus lost: ${error ?? 'closed'}');
     _bus = null;
     if (_status != null || _prefs != null || _incomingFiles.isNotEmpty) {
       _status = null;
